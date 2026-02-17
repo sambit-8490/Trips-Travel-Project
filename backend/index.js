@@ -9,14 +9,37 @@ import reviewRoutes from "./routes/reviewRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
+import User from "./models/User.js";
+import bcrypt from "bcryptjs";
 
 dotenv.config();
 const app = express();
-const PORT = process.env.PORT || 3050;
+const PORT = process.env.PORT || 5000;
 
+// Connect to MongoDB
 mongoose
   .connect(process.env.MONGO_URL)
-  .then(() => console.log("DB connected"))
+  .then(async () => {
+    console.log("DB connected");
+
+    // ---- Seed default admin ----
+    const adminEmail = "admin@gmail.com";
+    const existingAdmin = await User.findOne({ email: adminEmail });
+    if (!existingAdmin) {
+      const hashedPassword = await bcrypt.hash("admin123", 10);
+      await User.create({
+        username: "admin",
+        email: adminEmail,
+        password: hashedPassword,
+        role: "admin",
+        photo: ""
+      });
+      console.log("Default admin created!");
+    } else {
+      console.log("Admin user already exists");
+    }
+    // ----------------------------
+  })
   .catch((err) => console.log(err));
 
 // Middleware for CORS and JSON parsing
